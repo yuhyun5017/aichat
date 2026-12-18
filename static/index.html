@@ -1,280 +1,31 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Chat</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Malgun Gothic', sans-serif;
-      background-color: #f3f4f6;
-      margin: 0;
-      padding: 20px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
+from src.api.db_api import *
+
+def create_chat(user_id, question, answer, model):
+    """새로운 AI 채팅 내역을 저장합니다."""
+    record = {
+        "id": get_date_key(),  # <-- 이 줄을 반드시 추가해야 합니다!
+        "user_id": user_id,
+        "question": question,
+        "answer": answer,
+        "model": model
     }
-    .chat-container {
-      width: 100%;
-      max-width: 640px;
-      background: #ffffff;
-      border-radius: 14px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      display: flex;
-      flex-direction: column;
-      height: 82vh;
-      overflow: hidden;
-    }
-    .chat-header {
-      padding: 16px 20px;
-      background: #111827;
-      color: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .chat-header h2 { margin: 0; font-size: 18px; }
-    .user-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .user-controls select, .user-controls input {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: none;
-      font-size: 13px;
-      background: #fff;
-      color: #111;
-    }
-    .user-controls input { width: 95px; }
-    .btn-sm {
-      padding: 6px 10px;
-      border: none;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-load { background: #3b82f6; color: #fff; }
-    .btn-load:hover { background: #2563eb; }
-    .btn-clear { background: #ef4444; color: #fff; }
-    .btn-clear:hover { background: #dc2626; }
-    .chat-box {
-      flex: 1;
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      background: #f9fafb;
-    }
-    .msg {
-      max-width: 80%;
-      padding: 12px 15px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: #2563eb;
-      color: #fff;
-      border-bottom-right-radius: 2px;
-    }
-    .msg.ai {
-      align-self: flex-start;
-      background: #e5e7eb;
-      color: #111827;
-      border-bottom-left-radius: 2px;
-    }
-    .msg-time {
-      font-size: 11px;
-      opacity: 0.65;
-      margin-top: 5px;
-      display: block;
-    }
-    .chat-input-area {
-      padding: 14px;
-      background: #fff;
-      border-top: 1px solid #e5e7eb;
-      display: flex;
-      gap: 8px;
-    }
-    .chat-input-area input {
-      flex: 1;
-      padding: 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 14px;
-      outline: none;
-    }
-    .chat-input-area input:focus { border-color: #2563eb; }
-    .chat-input-area button {
-      padding: 0 20px;
-      background: #111827;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-weight: bold;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .chat-input-area button:disabled { background: #9ca3af; cursor: not-allowed; }
-  </style>
-</head>
-<body>
-  <div class="chat-container">
-    <div class="chat-header">
-      <h2>AI Chat 도우미</h2>
-      <div class="user-controls">
-        <select id="providerSelect" title="사용할 AI 모델 선택">
-          <option value="gemini">Gemini</option>
-          <option value="openai">OpenAI</option>
-        </select>
-        <input type="text" id="userId" value="user1" placeholder="사용자 ID" />
-        <button class="btn-sm btn-load" onclick="loadHistory()">이력 불러오기</button>
-        <button class="btn-sm btn-clear" onclick="clearHistory()">대화 초기화</button>
-      </div>
-    </div>
+    result = get_client().table("aichat").insert(record).execute().data[0]
+    return result
 
-    <div id="chatBox" class="chat-box">
-      <div class="msg ai">안녕하세요! 사용할 AI 모델과 사용자 ID를 확인한 뒤 질문을 입력해 주세요.</div>
-    </div>
+def list_chat(user_id, limit=10):
+    """사용자별(또는 전체) 대화 목록을 최신순으로 조회합니다."""
+    if user_id is None or user_id == "":
+        result = get_client().table("aichat").select("*").order("created_at", desc=True).limit(limit).execute().data
+    else:
+        result = get_client().table("aichat").select("*").eq("user_id", user_id).order("created_at", desc=True).limit(limit).execute().data
+    return result
 
-    <div class="chat-input-area">
-      <input
-        type="text"
-        id="questionInput"
-        placeholder="질문을 입력하세요..."
-        onkeyup="if(event.key === 'Enter') sendMessage()"
-      />
-      <button id="sendBtn" onclick="sendMessage()">전송</button>
-    </div>
-  </div>
+def delete_chat_history(user_id: str) -> int:
+    """특정 user_id의 모든 대화 이력을 삭제하고 삭제된 건수를 반환합니다."""
+    rows = get_client().table("aichat").delete().eq("user_id", user_id).execute().data
+    return len(rows) if rows else 0
 
-  <script>
-    const API_BASE = window.location.origin.startsWith("http")
-      ? window.location.origin
-      : "http://127.0.0.1:8000";
-
-    function appendMessage(text, sender, timeText = "") {
-      const chatBox = document.getElementById("chatBox");
-      const div = document.createElement("div");
-      div.className = `msg ${sender}`;
-      div.textContent = text;
-
-      if (timeText) {
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "msg-time";
-        timeSpan.textContent = timeText;
-        div.appendChild(timeSpan);
-      }
-
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return div;
-    }
-
-    async function loadHistory() {
-      const userId = document.getElementById("userId").value.trim();
-      if (!userId) return alert("사용자 ID를 입력하세요.");
-
-      const chatBox = document.getElementById("chatBox");
-      chatBox.innerHTML = "";
-
-      try {
-        const res = await fetch(`${API_BASE}/chat/history/${encodeURIComponent(userId)}?limit=20`);
-        const data = await res.json();
-
-        if (!res.ok) {
-          appendMessage(`이력 조회 실패: ${data.detail || "오류 발생"}`, "ai");
-          return;
-        }
-
-        if (!data.history || data.history.length === 0) {
-          appendMessage(`[${userId}] 저장된 과거 대화 이력이 없습니다. 새 대화를 시작해 보세요!`, "ai");
-          return;
-        }
-
-        const ordered = [...data.history].reverse();
-        ordered.forEach(item => {
-          appendMessage(item.question, "user", item.created_at || "");
-          appendMessage(item.answer, "ai", item.model ? `모델: ${item.model}` : "");
-        });
-      } catch (err) {
-        appendMessage("서버 연결에 실패했습니다.", "ai");
-      }
-    }
-
-    async function clearHistory() {
-      const userId = document.getElementById("userId").value.trim();
-      if (!userId) return alert("사용자 ID를 입력하세요.");
-      if (!confirm(`[${userId}] 사용자의 모든 대화 이력을 삭제할까요?`)) return;
-
-      try {
-        const res = await fetch(`${API_BASE}/chat/history/${encodeURIComponent(userId)}`, {
-          method: "DELETE"
-        });
-        const data = await res.json();
-        document.getElementById("chatBox").innerHTML = "";
-        appendMessage(data.message || "대화 이력이 초기화되었습니다.", "ai");
-      } catch (err) {
-        alert("삭제 요청 중 오류가 발생했습니다.");
-      }
-    }
-
-    async function sendMessage() {
-      const userId = document.getElementById("userId").value.trim();
-      const provider = document.getElementById("providerSelect").value;
-      const input = document.getElementById("questionInput");
-      const sendBtn = document.getElementById("sendBtn");
-      const question = input.value.trim();
-
-      if (!userId) return alert("사용자 ID를 입력하세요.");
-      if (!question) return;
-
-      appendMessage(question, "user");
-      input.value = "";
-      input.disabled = true;
-      sendBtn.disabled = true;
-
-      const providerLabel = provider === "gemini" ? "Gemini" : "OpenAI";
-      const loadingDiv = appendMessage(`${providerLabel} 모델이 답변을 생성하고 있습니다...`, "ai");
-
-      try {
-        const res = await fetch(`${API_BASE}/chat`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: userId,
-            question: question,
-            provider: provider
-          })
-        });
-        const data = await res.json();
-
-        loadingDiv.remove();
-        if (!res.ok) {
-          appendMessage(`오류: ${data.detail || "답변 생성 실패"}`, "ai");
-        } else {
-          const reply = typeof data === "string" ? data : data.answer;
-          const usedModel = data.model ? `모델: ${data.model}` : `선택 모델: ${providerLabel}`;
-          appendMessage(reply, "ai", usedModel);
-        }
-      } catch (err) {
-        loadingDiv.remove();
-        appendMessage("서버와 통신할 수 없습니다.", "ai");
-      } finally {
-        input.disabled = false;
-        sendBtn.disabled = false;
-        input.focus();
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", loadHistory);
-  </script>
-</body>
-</html>
+def delete_chat_by_id(chat_id: str) -> dict | None:
+    """고유 id 기준으로 특정 대화 1건만 선택 삭제하고 삭제된 데이터를 반환합니다."""
+    rows = get_client().table("aichat").delete().eq("id", chat_id).execute().data
+    return rows[0] if rows else None
