@@ -58,6 +58,38 @@ def serve_chat_ui():
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+@app.get("/chat/history/{user_id}", tags=["AI 채팅"])
+def get_chat_history(user_id: str, limit: int = 15):
+    """특정 사용자 ID의 과거 대화 목록을 최신순으로 조회 합니다."""
+    try:
+        rows = _format_rows_kst(aichat.list_chat(user_id, limit))
+        return {
+            "user_id": user_id,
+            "total": len(rows),
+            "history": rows,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/chat/history/{user_id}", tags=["AI 채팅"])
+def clear_chat_history(user_id: str):
+    """특정 사용자 ID의 과거 대화 이력을 모두 초기화(삭제) 합니다."""
+    try:
+        deleted_count = aichat.delete_chat_history(user_id)
+        if deleted_count == 0:
+            return {
+                "user_id": user_id,
+                "deleted_count": 0,
+                "message": "삭제할 대화 이력이 없습니다.",
+            }
+        return {
+            "user_id": user_id,
+            "deleted_count": deleted_count,
+            "message": f"{user_id} 사용자의 대화 이력 {deleted_count}건이 초기화되었습니다.",
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/chat", tags=["AI 채팅"])
 def chat(chat_model: ChatModel):
     """사용자는 사용자 ID와 질문을 입력 한다."""
