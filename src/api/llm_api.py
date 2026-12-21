@@ -1,9 +1,11 @@
 import json
 import os
 from urllib.request import Request, urlopen
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
 
 def ask_llm(prompt, provider="openai"):
     if not prompt.strip():
@@ -27,11 +29,8 @@ def ask_llm(prompt, provider="openai"):
         if not model or not key:
             raise RuntimeError("GEMINI_MODEL과 GEMINI_API_KEY를 설정하세요.")
         with genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000)) as client:
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(max_output_tokens=1200),
-            )
+            response = client.models.generate_content(model=model, contents=prompt,
+                config=types.GenerateContentConfig(max_output_tokens=1200))
             candidates = getattr(response, "candidates", None)
             if candidates:
                 reason = getattr(candidates[0], "finish_reason", None)
@@ -39,22 +38,18 @@ def ask_llm(prompt, provider="openai"):
                     raise RuntimeError("모델 응답이 출력 한도에서 중단됐습니다.")
             answer = response.text
     elif provider in ("qwen", "kt", "lg"):
-        models = {
-            "qwen": "qwen2.5:0.5b",
-            "kt": "hf.co/mykor/Midm-2.0-Mini-Instruct-gguf:Q4_K_M",
-            "lg": "hf.co/LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF:Q4_K_M",
-        }
+        models = {"qwen": "qwen2.5:0.5b", 
+                  "kt": "hf.co/mykor/Midm-2.0-Mini-Instruct-gguf:Q4_K_M",
+                  "lg": "hf.co/LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF:Q4_K_M",
+                  }
         model = models[provider]
         port = os.getenv("OLLAMA_PORT", "11434").strip()
         if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
             raise ValueError("OLLAMA_PORT는 1~65535 정수입니다.")
         body = {"model": model, "prompt": prompt, "stream": False, "options": {"num_predict": 1200}}
-        request = Request(
-            f"http://127.0.0.1:{port}/api/generate",
+        request = Request(f"http://127.0.0.1:{port}/api/generate",
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
+            headers={"Content-Type": "application/json"}, method="POST")
         with urlopen(request, timeout=180) as response:
             result = json.load(response)
         if result.get("done_reason") == "length":

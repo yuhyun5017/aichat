@@ -1,6 +1,5 @@
 from src.api.db_api import *
 
-
 def get_board(board_id):
     """  """
     try:
