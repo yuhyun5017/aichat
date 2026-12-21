@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from src.model.ChatModel import ChatModel
+from model.AiChatModel import ChatModel
 import src.api.db_api as aichat
 from src.api.llm_api import ask_llm
 

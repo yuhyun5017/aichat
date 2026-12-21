@@ -1,9 +1,9 @@
-# ChatModel.py
+# AiChatModel.py
 
 from pydantic import BaseModel, Field
 
-class ChatModel(BaseModel):
+class AiChatModel(BaseModel):
     user_id: str = Field(min_length = 1)
     question: str = Field(min_length= 1)
-    provider: str = "gemini, openai, kt, lg"
+   
     

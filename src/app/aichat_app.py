@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from src.api.llm_api import ask_llm
-from src.model.ChatModel import ChatModel
+from model.AiChatModel import AiChatModel
 import src.db.aichat as aichat
 
 app = FastAPI(title="AI Chat", description="AI Chat 입니다.")
@@ -91,7 +91,7 @@ def clear_chat_history(user_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/chat", tags=["AI 채팅"])
-def chat(chat_model: ChatModel):
+def chat(chat_model: AiChatModel):
     """사용자는 사용자 ID와 질문을 입력 한다."""
     try:
         raw_history = aichat.list_chat(chat_model.user_id, 15)
