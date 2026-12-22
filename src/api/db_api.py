@@ -8,15 +8,19 @@ from datetime import datetime, timedelta, timezone
 load_dotenv()
 
 
+class DatabaseConfigurationError(RuntimeError):
+    pass
+
+
 def get_client():
     url = os.getenv("SUPABASE_URL", "").strip()
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not url or not key:
-        raise Exception("04의 .env에 Supabase URL과 서버용 키를 입력하세요.")
+        raise DatabaseConfigurationError("Supabase URL과 서버용 키가 필요합니다.")
     try:
         return create_client(url, key)
     except Exception:
-        raise Exception("Supabase 연결 설정을 확인하세요.") from None
+        raise DatabaseConfigurationError("Supabase 연결 설정을 확인하세요.") from None
     
 def get_ko_time(str_date):
     kst = timezone(timedelta(hours=9))

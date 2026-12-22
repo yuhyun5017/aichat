@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from src.model.BoardModel import BoardModel
 import src.db.board as board
 
@@ -9,6 +9,8 @@ app = FastAPI()
 @app.get("/get/{board_id}")
 def board_get(board_id: str):
     result = board.get_board(board_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="게시글을 찾을 수 없습니다.")
     return result
 
 @app.get("/getall")
@@ -24,13 +26,17 @@ def board_create(board_model: BoardModel):
 @app.delete("/delete/{board_id}")
 def board_delete(board_id: str):
     result = board.delete_board(board_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="게시글을 찾을 수 없습니다.")
     return result
 
 @app.put("/modify/{board_id}")
 def board_modify(board_id: str, board_model: BoardModel):
-    result = board.update_board(board_id, 
-                                board_model.title, 
-                                board_model.content)
+    result = board.update_board(
+        board_id, board_model.title, board_model.content
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="게시글을 찾을 수 없습니다.")
     return result
 
 

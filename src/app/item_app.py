@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from src.model.ItemModel import ItemModel
 import src.db.item as item
 
@@ -9,6 +9,8 @@ app = FastAPI()
 @app.get("/get/{item_id}")
 def item_get(item_id: str):
     result = item.get_item(item_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="상품을 찾을 수 없습니다.")
     return result
 
 @app.get("/getall")
@@ -24,14 +26,17 @@ def item_create(item_model: ItemModel):
 @app.delete("/delete/{item_id}")
 def item_delete(item_id: str):
     result = item.delete_item(item_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="상품을 찾을 수 없습니다.")
     return result
 
 @app.put("/modify/{item_id}")
 def item_modify(item_id: str, item_model: ItemModel):
-    result = item.update_board(item_id, 
-                                item_model.name, 
-                                item_model.price,
-                                item_model.rate)
+    result = item.update_item(
+        item_id, item_model.name, item_model.price, item_model.rate
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="상품을 찾을 수 없습니다.")
     return result
 
 

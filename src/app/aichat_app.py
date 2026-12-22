@@ -1,9 +1,13 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, HTTPException
+from openai import OpenAIError
 from src.api.llm_api import ask_llm
 from src.model.AiChatModel import AiChatModel
 import src.db.aichat as aichat
 
 app = FastAPI()
+logger = logging.getLogger(__name__)
 
 
 @app.post("/")
@@ -19,7 +23,14 @@ def chat(chat_model: AiChatModel):
         지금 까지 대화 내용은 다음과 같아: {history}
     """
 
-    answer = ask_llm(prompt, "gemini")
+    try:
+        answer = ask_llm(prompt, "openai")
+    except (OpenAIError, RuntimeError) as error:
+        logger.warning("OpenAI request failed (%s)", type(error).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="AI 모델에 응답을 요청하지 못했습니다. 연결과 모델 설정을 확인해 주세요.",
+        ) from None
     aichat.create_chat(
                         chat_model.user_id, 
                         chat_model.question,

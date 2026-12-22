@@ -1,12 +1,8 @@
-from src.api.db_api import *
+from src.api.db_api import get_client, get_date_key
 
 def get_item(item_id):
-    """  """
-    try:
-        result = get_client().table("item").select("*").eq("id", item_id).execute().data[0]
-    except:
-        raise Exception("ID 조회 문제 발생")
-    return result
+    rows = get_client().table("item").select("*").eq("id", item_id).execute().data
+    return rows[0] if rows else None
 
 def create_item(name, price, rate):
     ""
@@ -16,43 +12,23 @@ def create_item(name, price, rate):
         "price": price,
         "rate": rate
     }
-    # [{}]
-    try:
-        result = get_client().table("item").insert(record).execute().data[0]
-    except:
-        raise Exception("입력시 문제 발생")
-    return result
+    return get_client().table("item").insert(record).execute().data[0]
 
 
 def list_items():
-    ""
-    # [{}]
-    try:
-        rows = get_client().table("item").select("*").execute().data
-    except:
-        raise Exception("조회시 오류")
-    return rows
+    return get_client().table("item").select("*").execute().data
 
 def update_item(item_id, name, price, rate):
-    ""
     record = {
-        "id": item_id,
         "name": name,
         "price": price,
         "rate": rate
     }
-    try:
-        result = get_client().table("item").update(record).execute().data[0]
-    except:
-        raise Exception("수정시 오류")
-    return result
+    rows = get_client().table("item").update(record).eq("id", item_id).execute().data
+    return rows[0] if rows else None
 
 
 def delete_item(item_id):
-    ""
-    try:
-        result = get_client().table("item").delete(item_id).execute().data
-    except:
-        raise Exception("삭제시 오류")
-    return result[0]
+    rows = get_client().table("item").delete().eq("id", item_id).execute().data
+    return rows[0] if rows else None
 

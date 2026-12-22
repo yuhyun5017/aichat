@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9fc">
+  <title>AI Chat</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="header">
+    <div class="nav-shell">
+      <a class="brand" href="/" aria-label="AI Chat 홈"><span class="mark" aria-hidden="true">✦</span> AI Chat</a>
+      <nav aria-label="주 메뉴">
+        <a href="/ui/chat">AI 채팅</a>
+        <a href="/ui/boards">게시판</a>
+        <a href="/ui/items">상품</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+
+  <template id="home">
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <h1>궁금한 순간,<br><span>AI Chat.</span></h1>
+          <p>질문을 던지고, 아이디어를 정리해 보세요.</p>
+          <a class="button primary" href="/ui/chat">채팅 시작 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="preview" aria-label="AI 채팅 예시">
+          <div class="preview-header"><span class="mark" aria-hidden="true">✦</span><strong>AI Chat</strong></div>
+          <div class="sample user">새 프로젝트는 어디서부터 시작할까요?</div>
+          <div class="sample assistant"><strong>먼저 목표를 한 문장으로 정리해 보세요.</strong><br>그다음 가장 작은 작업 하나를 골라 시작하면 다음 단계가 더 분명해져요.</div>
+          <div class="preview-input" aria-hidden="true">메시지를 입력하세요 <span>↑</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="home-grid" aria-label="기능 바로가기">
+      <article class="tile board-tile">
+        <h2>게시판</h2>
+        <p>글을 작성하고 공유한 내용을 확인하세요.</p>
+        <a href="/ui/boards">게시판 보기 <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="tile item-tile">
+        <h2>상품</h2>
+        <p>상품 정보와 가격을 한곳에서 관리하세요.</p>
+        <a href="/ui/items">상품 보기 <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+  </template>
+
+  <template id="chat">
+    <section class="workspace">
+      <h1>AI 채팅</h1>
+      <div class="panel conversation">
+        <div id="messages" class="messages" role="log" aria-label="대화">
+          <p id="chat-empty" class="muted">질문을 입력하면 대화가 시작됩니다.</p>
+        </div>
+        <form id="chat-form">
+          <label for="user-id">사용자 ID</label>
+          <input id="user-id" name="user_id" maxlength="128" required autocomplete="off">
+          <label for="question">질문</label>
+          <textarea id="question" name="question" rows="3" maxlength="4000" required></textarea>
+          <div class="actions"><button class="button primary" type="submit">보내기</button></div>
+          <p id="chat-status" class="status" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </template>
+
+  <template id="catalog">
+    <section class="workspace">
+      <div class="section-heading">
+        <h1 id="catalog-title"></h1>
+        <button id="create" class="button primary" type="button"></button>
+      </div>
+      <p id="catalog-status" class="status" role="status"></p>
+      <button id="reload" class="button secondary" type="button" hidden>목록 다시 불러오기</button>
+      <div class="catalog-grid">
+        <ul id="records" class="panel records" aria-label="목록"></ul>
+        <section id="detail" class="panel detail" aria-label="상세" aria-live="polite" hidden></section>
+      </div>
+      <dialog id="editor" aria-labelledby="editor-title">
+        <form id="edit-form">
+          <h2 id="editor-title"></h2>
+          <div id="fields"></div>
+          <p id="edit-status" class="status" role="status"></p>
+          <div class="actions">
+            <button id="cancel-edit" class="button secondary" type="button">취소</button>
+            <button id="save" class="button primary" type="submit">저장</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="delete-dialog" aria-labelledby="delete-title">
+        <h2 id="delete-title">삭제할까요?</h2>
+        <p id="delete-description"></p>
+        <p id="delete-status" class="status" role="status"></p>
+        <div class="actions">
+          <button id="cancel-delete" class="button secondary" type="button">취소</button>
+          <button id="confirm-delete" class="button danger" type="button">삭제</button>
+        </div>
+      </dialog>
+    </section>
+  </template>
+</body>
+</html>
