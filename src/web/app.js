@@ -7,6 +7,8 @@ for (const link of document.querySelectorAll("header a")) {
 }
 
 const find = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const priceFormat = new Intl.NumberFormat("ko-KR", {style: "currency", currency: "KRW"});
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -43,8 +45,84 @@ function errorText(error) {
   return error instanceof TypeError ? "서버에 연결하지 못했습니다. 다시 시도해 주세요." : error.message;
 }
 
+function collectionUrl(category, id) {
+  const search = new URLSearchParams();
+  if (category) search.set("category", category);
+  if (id) search.set("item", id);
+  return "/ui/items" + (search.size ? "?" + search : "");
+}
+
+function productImage(product) {
+  const frame = element("div", undefined, "product-image");
+  const category = product.category ?? "";
+  const label = category + " " + product.name;
+  const deviceTypes = [
+    [/폴더블|Fold|Duo/i, "foldable"],
+    [/스마트폰|iPhone|Galaxy S\d|Pixel/i, "phone"],
+    [/태블릿|Galaxy Tab|iPad/i, "tablet"],
+    [/노트북|Zenbook|MacBook/i, "laptop"],
+    [/안경|글래스|Ray-Ban/i, "glasses"],
+    [/녹음기|Plaud/i, "recorder"],
+    [/헤드폰|headphone/i, "headphones"],
+  ];
+  frame.dataset.device = deviceTypes.find(([pattern]) => pattern.test(label))?.[1] ?? "generic";
+  frame.setAttribute("aria-hidden", "true");
+  const fallback = element("span", undefined, "product-symbol");
+  fallback.append(element("span", undefined, "device-detail"));
+  frame.append(fallback);
+  if (typeof product.image_url === "string" && /^https?:\/\//i.test(product.image_url)) {
+    const image = element("img");
+    image.alt = "";
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => image.remove(), {once: true});
+    image.src = product.image_url;
+    frame.append(image);
+  }
+  return frame;
+}
+
+function productCard(product) {
+  const link = element("a", undefined, "product-link");
+  link.href = collectionUrl(null, product.id);
+  const copy = element("div", undefined, "product-copy");
+  if (product.category) copy.append(element("span", product.category, "product-category"));
+  copy.append(element("h3", product.name), element("p", priceFormat.format(product.price), "product-price"));
+  link.append(productImage(product), copy);
+  const card = element("li", undefined, "product-card");
+  card.append(link);
+  return card;
+}
+
+function categoriesFor(rows) {
+  return [...new Set(rows.map((row) => row.category).filter(Boolean))]
+    .sort((first, second) => first.localeCompare(second, "ko"));
+}
+
+async function setupHome() {
+  const status = find("home-status");
+  status.textContent = "상품을 불러오는 중입니다…";
+  try {
+    const rows = await request("/item/getall");
+    for (const category of categoriesFor(rows)) {
+      const link = element("a", category, "filter");
+      link.href = collectionUrl(category);
+      find("home-categories").append(link);
+    }
+    const featured = new Map();
+    for (const product of rows) {
+      const group = product.category ?? product.id;
+      if (!featured.has(group)) featured.set(group, product);
+    }
+    find("featured").replaceChildren(...[...featured.values()].slice(0, 3).map(productCard));
+    status.textContent = rows.length ? "" : "등록된 상품이 없습니다.";
+  } catch (error) {
+    status.textContent = errorText(error);
+  }
+}
+
 function setupChat() {
-  document.title = "AI 채팅 · AI Chat";
+  document.title = "AI 채팅 · AI 마켓";
   const form = find("chat-form");
   const messages = find("messages");
   const status = find("chat-status");
@@ -82,27 +160,32 @@ function setupChat() {
 
 const catalogs = {
   "/ui/boards": {
-    title: "게시판", singular: "게시글", api: "/board", display: "title",
+    title: "공지", singular: "공지", api: "/board", display: "title",
     fields: [
       {name: "title", label: "제목", type: "text"},
       {name: "content", label: "내용", type: "textarea"},
     ],
   },
   "/ui/items": {
-    title: "상품", singular: "상품", api: "/item", display: "name",
+    title: "전체 상품", singular: "상품", api: "/item", display: "name", products: true,
     fields: [
       {name: "name", label: "이름", type: "text"},
       {name: "price", label: "가격", type: "number", min: "1", step: "1"},
       {name: "rate", label: "비율", type: "number", min: "0", step: "any"},
+      {name: "category", label: "카테고리", type: "text", optional: true, max: 100},
+      {name: "description", label: "상품 설명", type: "textarea", optional: true, max: 4000},
+      {name: "image_url", label: "이미지 URL", type: "url", optional: true},
     ],
   },
 };
 
 function setupCatalog(config) {
-  const {title, singular, api, display, fields} = config;
-  document.title = title + " · AI Chat";
+  const {title, singular, api, display, fields, products} = config;
+  const manage = params.get("manage") === "1";
+  document.title = title + " · AI 마켓";
   const list = find("records");
-  const detail = find("detail");
+  const productDialog = find("product-detail");
+  const detail = products ? find("product-content") : find("detail");
   const status = find("catalog-status");
   const reload = find("reload");
   const editor = find("editor");
@@ -111,6 +194,9 @@ function setupCatalog(config) {
   const remove = find("confirm-delete");
   const cancelEdit = find("cancel-edit");
   const cancelDelete = find("cancel-delete");
+  const filters = find("category-filters");
+  let rows = [];
+  let category = params.get("category");
   let editingId = null;
   let deletingId = null;
   let detailVersion = 0;
@@ -118,6 +204,15 @@ function setupCatalog(config) {
   find("catalog-title").textContent = title;
   const create = find("create");
   create.textContent = singular + " 등록";
+  create.hidden = !manage;
+  if (products) {
+    list.className = "product-grid";
+    productDialog.querySelector("button").addEventListener("click", () => productDialog.close());
+    productDialog.addEventListener("close", () => {
+      detailVersion++;
+      updateProductUrl();
+    });
+  }
   create.addEventListener("click", () => openEditor());
   reload.addEventListener("click", refreshList);
   cancelEdit.addEventListener("click", () => editor.close());
@@ -134,7 +229,8 @@ function setupCatalog(config) {
     const input = element(field.type === "textarea" ? "textarea" : "input");
     input.id = "field-" + field.name;
     label.htmlFor = input.id;
-    input.required = true;
+    input.required = !field.optional;
+    if (field.max !== undefined) input.maxLength = field.max;
     if (field.type !== "textarea") input.type = field.type;
     if (field.min !== undefined) input.min = field.min;
     if (field.step !== undefined) input.step = field.step;
@@ -146,7 +242,11 @@ function setupCatalog(config) {
     reload.hidden = true;
     status.textContent = "목록을 불러오는 중입니다…";
     try {
-      const rows = await request(api + "/getall");
+      rows = await request(api + "/getall");
+      if (products) {
+        renderProducts();
+        return;
+      }
       const items = rows.map((row) => {
         const item = element("li");
         const button = element("button", row[display], "record-link");
@@ -163,17 +263,68 @@ function setupCatalog(config) {
     }
   }
 
+  function updateProductUrl(id) {
+    const url = new URL(collectionUrl(category, id), location.origin);
+    if (manage) url.searchParams.set("manage", "1");
+    history.replaceState(null, "", url);
+  }
+
+  function renderProducts() {
+    const choices = categoriesFor(rows);
+    if (category && !choices.includes(category)) category = null;
+    filters.hidden = choices.length === 0;
+    filters.replaceChildren(...[null, ...choices].map((choice) => {
+      const button = element("button", choice ?? "전체", "filter");
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(choice === category));
+      button.addEventListener("click", () => {
+        category = choice;
+        updateProductUrl();
+        renderProducts();
+        filters.querySelector('[aria-pressed="true"]').focus();
+      });
+      return button;
+    }));
+    const shown = category ? rows.filter((row) => row.category === category) : rows;
+    list.replaceChildren(...shown.map((row) => {
+      const card = productCard(row);
+      const link = card.querySelector("a");
+      const url = new URL(collectionUrl(category, row.id), location.origin);
+      if (manage) url.searchParams.set("manage", "1");
+      link.href = url;
+      link.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        loadDetail(row.id);
+      });
+      return card;
+    }));
+    status.textContent = shown.length ? `상품 ${shown.length}개` : "등록된 상품이 없습니다.";
+  }
+
   async function loadDetail(id) {
     const version = ++detailVersion;
     detail.hidden = false;
-    detail.textContent = "상세 정보를 불러오는 중입니다…";
+    const heading = element("h2", "상세 정보를 불러오는 중입니다…");
+    heading.id = "product-title";
+    detail.replaceChildren(heading);
+    if (products) {
+      updateProductUrl(id);
+      if (!productDialog.open) productDialog.showModal();
+    }
     try {
       const row = await request(api + "/get/" + encodeURIComponent(id));
       if (version !== detailVersion) return;
-      const values = element("dl");
-      for (const {name, label} of fields.slice(1)) {
-        values.append(element("dt", label), element("dd", row[name]));
+      heading.textContent = row[display];
+      if (products) {
+        detail.replaceChildren(productImage(row));
+        if (row.category) detail.append(element("p", row.category, "product-category"));
+        detail.append(heading, element("p", priceFormat.format(row.price), "product-price"));
+        if (row.description) detail.append(element("p", row.description, "product-description"));
+      } else {
+        detail.replaceChildren(heading, element("p", row.content, "product-description"));
       }
+      if (!manage) return;
       const edit = element("button", "수정", "button secondary");
       const deleteButton = element("button", "삭제", "button danger");
       edit.addEventListener("click", () => openEditor(row));
@@ -185,9 +336,9 @@ function setupCatalog(config) {
       });
       const actions = element("div", undefined, "actions");
       actions.append(edit, deleteButton);
-      detail.replaceChildren(element("h2", row[display]), values, actions);
+      detail.append(actions);
     } catch (error) {
-      if (version === detailVersion) detail.textContent = errorText(error);
+      if (version === detailVersion) heading.textContent = errorText(error);
     }
   }
 
@@ -209,12 +360,12 @@ function setupCatalog(config) {
     for (const [index, input] of inputs.entries()) {
       const field = fields[index];
       const value = input.type === "number" ? input.valueAsNumber : input.value.trim();
-      if (typeof value === "number" ? !Number.isFinite(value) || value <= 0 : !value) {
+      if (typeof value === "number" ? !Number.isFinite(value) || value <= 0 : !value && !field.optional) {
         editStatus.textContent = field.label + " 값을 확인해 주세요.";
         input.focus();
         return;
       }
-      data[field.name] = value;
+      data[field.name] = field.optional && value === "" ? null : value;
     }
     save.disabled = cancelEdit.disabled = true;
     editStatus.textContent = "저장 중입니다…";
@@ -240,7 +391,8 @@ function setupCatalog(config) {
       await request(api + "/delete/" + encodeURIComponent(deletingId), "DELETE");
       deleteDialog.close();
       detailVersion++;
-      detail.hidden = true;
+      if (products) productDialog.close();
+      else detail.hidden = true;
       create.focus();
       await refreshList();
     } catch (error) {
@@ -251,7 +403,9 @@ function setupCatalog(config) {
   });
 
   refreshList();
+  if (products && params.has("item")) loadDetail(params.get("item"));
 }
 
+if (page === "home") setupHome();
 if (page === "chat") setupChat();
 if (page === "catalog") setupCatalog(catalogs[path]);

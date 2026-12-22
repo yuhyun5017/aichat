@@ -3,20 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f9fc">
-  <title>AI Chat</title>
-  <link rel="stylesheet" href="/assets/style.css">
-  <script src="/assets/app.js" type="module"></script>
+  <meta name="theme-color" content="#f8f7f4">
+  <title>AI 마켓</title>
+  <link rel="stylesheet" href="/assets/style.css?v=ai-market">
+  <script src="/assets/app.js?v=ai-market" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
   <header class="header">
     <div class="nav-shell">
-      <a class="brand" href="/" aria-label="AI Chat 홈"><span class="mark" aria-hidden="true">✦</span> AI Chat</a>
+      <a class="brand" href="/" aria-label="AI 마켓 홈"><span>AI</span> 마켓</a>
       <nav aria-label="주 메뉴">
-        <a href="/ui/chat">AI 채팅</a>
-        <a href="/ui/boards">게시판</a>
         <a href="/ui/items">상품</a>
+        <a href="/ui/boards">공지</a>
       </nav>
     </div>
   </header>
@@ -26,29 +25,23 @@
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-copy">
-          <h1>궁금한 순간,<br><span>AI Chat.</span></h1>
-          <p>질문을 던지고, 아이디어를 정리해 보세요.</p>
-          <a class="button primary" href="/ui/chat">채팅 시작 <span aria-hidden="true">↗</span></a>
+          <h1>일상에 더하는<br>스마트한 선택.</h1>
+          <p>스마트폰부터 AI 안경과 녹음기까지, 가볍게 들고 다니는 AI 전자제품을 살펴보세요.</p>
+          <a class="button primary" href="/ui/items">전체 상품 보기 <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="preview" aria-label="AI 채팅 예시">
-          <div class="preview-header"><span class="mark" aria-hidden="true">✦</span><strong>AI Chat</strong></div>
-          <div class="sample user">새 프로젝트는 어디서부터 시작할까요?</div>
-          <div class="sample assistant"><strong>먼저 목표를 한 문장으로 정리해 보세요.</strong><br>그다음 가장 작은 작업 하나를 골라 시작하면 다음 단계가 더 분명해져요.</div>
-          <div class="preview-input" aria-hidden="true">메시지를 입력하세요 <span>↑</span></div>
-        </div>
+        <figure class="hero-image">
+          <img src="https://images.unsplash.com/photo-1556196148-1fb724238998?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="어두운 책상 위에 놓인 노트북과 무선 헤드폰" referrerpolicy="no-referrer">
+        </figure>
       </div>
     </section>
-    <section class="home-grid" aria-label="기능 바로가기">
-      <article class="tile board-tile">
-        <h2>게시판</h2>
-        <p>글을 작성하고 공유한 내용을 확인하세요.</p>
-        <a href="/ui/boards">게시판 보기 <span aria-hidden="true">→</span></a>
-      </article>
-      <article class="tile item-tile">
-        <h2>상품</h2>
-        <p>상품 정보와 가격을 한곳에서 관리하세요.</p>
-        <a href="/ui/items">상품 보기 <span aria-hidden="true">→</span></a>
-      </article>
+    <section class="collection" aria-labelledby="collection-title">
+      <div class="section-heading">
+        <h2 id="collection-title">지금 만나는 AI 전자제품</h2>
+        <a class="text-link" href="/ui/items">전체 보기 <span aria-hidden="true">→</span></a>
+      </div>
+      <div id="home-categories" class="filters" aria-label="상품 카테고리"></div>
+      <p id="home-status" class="status" role="status"></p>
+      <ul id="featured" class="product-grid" aria-label="추천 상품"></ul>
     </section>
   </template>
 
@@ -75,14 +68,19 @@
     <section class="workspace">
       <div class="section-heading">
         <h1 id="catalog-title"></h1>
-        <button id="create" class="button primary" type="button"></button>
+        <button id="create" class="button primary" type="button" hidden></button>
       </div>
+      <div id="category-filters" class="filters" role="group" aria-label="상품 카테고리" hidden></div>
       <p id="catalog-status" class="status" role="status"></p>
       <button id="reload" class="button secondary" type="button" hidden>목록 다시 불러오기</button>
       <div class="catalog-grid">
         <ul id="records" class="panel records" aria-label="목록"></ul>
         <section id="detail" class="panel detail" aria-label="상세" aria-live="polite" hidden></section>
       </div>
+      <dialog id="product-detail" aria-labelledby="product-title">
+        <button class="close-detail" type="button" aria-label="상품 상세 닫기">×</button>
+        <div id="product-content" aria-live="polite"></div>
+      </dialog>
       <dialog id="editor" aria-labelledby="editor-title">
         <form id="edit-form">
           <h2 id="editor-title"></h2>

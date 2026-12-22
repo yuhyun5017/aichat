@@ -4,7 +4,7 @@ begin;
 
 create table if not exists public.aichat(
     id uuid primary key  default gen_random_uuid(),
-    user_id text, 
+    user_id text,
     question text,
     answer text,
     model text,
@@ -35,5 +35,10 @@ begin
     end if;
 end;
 $$;
+
+alter table public.item
+    add column if not exists category text,
+    add column if not exists description text,
+    add column if not exists image_url text;
 
 commit;
