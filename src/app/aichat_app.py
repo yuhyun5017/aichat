@@ -1,7 +1,7 @@
 import logging
 
 from fastapi import FastAPI, HTTPException
-from openai import OpenAIError
+from openai import AuthenticationError, OpenAIError
 from src.api.llm_api import ask_llm
 from src.model.AiChatModel import AiChatModel
 import src.db.aichat as aichat
@@ -25,6 +25,12 @@ def chat(chat_model: AiChatModel):
 
     try:
         answer = ask_llm(prompt, "openai")
+    except AuthenticationError:
+        logger.warning("OpenAI rejected the configured API key")
+        raise HTTPException(
+            status_code=502,
+            detail="OpenAI API 키 인증에 실패했습니다. 서버의 .env에서 OPENAI_API_KEY를 확인해 주세요.",
+        ) from None
     except (OpenAIError, RuntimeError) as error:
         logger.warning("OpenAI request failed (%s)", type(error).__name__)
         raise HTTPException(
