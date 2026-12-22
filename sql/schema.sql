@@ -41,4 +41,7 @@ alter table public.item
     add column if not exists description text,
     add column if not exists image_url text;
 
+alter table public.item
+    add column if not exists member_price bigint check (member_price > 0);
+
 commit;

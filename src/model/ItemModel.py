@@ -9,3 +9,4 @@ class ItemModel(BaseModel):
     category: str | None = Field(default=None, min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=4000)
     image_url: HttpUrl | None = None
+    member_price: int | None = Field(default=None, gt=0)

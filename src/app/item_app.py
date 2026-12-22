@@ -3,7 +3,7 @@ from src.model.ItemModel import ItemModel
 import src.db.item as item
 
 app = FastAPI()
-DETAIL_FIELDS = {"category", "description", "image_url"}
+DETAIL_FIELDS = {"category", "description", "image_url", "member_price"}
 
 
 # CRUD API Server 개발 한다
