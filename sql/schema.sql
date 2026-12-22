@@ -1,4 +1,6 @@
---schema.sql
+-- schema.sql
+
+begin;
 
 create table if not exists public.aichat(
     id uuid primary key  default gen_random_uuid(),
@@ -9,15 +11,29 @@ create table if not exists public.aichat(
     created_at timestamptz default now()
 );
 
-create table if not exists public.board (
-    id text primary key,
-    title text not null check (char_length(title) > 0),
-    content text not null check (char_length(content) > 0)
-);
+do $$
+begin
+    if to_regclass('public.board') is null then
+        create table public.board (
+            id text primary key,
+            title text not null,
+            content text not null
+        );
+        alter table public.board enable row level security;
+        grant select, insert, update, delete on public.board to service_role;
+    end if;
 
-create table if not exists public.item (
-    id text primary key,
-    name text not null check (char_length(name) > 0),
-    price bigint not null check (price > 0),
-    rate double precision not null check (rate > 0)
-);
+    if to_regclass('public.item') is null then
+        create table public.item (
+            id text primary key,
+            name text not null,
+            price bigint not null check (price > 0),
+            rate double precision not null check (rate > 0)
+        );
+        alter table public.item enable row level security;
+        grant select, insert, update, delete on public.item to service_role;
+    end if;
+end;
+$$;
+
+commit;

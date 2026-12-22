@@ -1,8 +1,10 @@
-from src.api.db_api import *
+from uuid import uuid4
+
+from src.api.db_api import get_client
 
 def create_chat(user_id, question, answer, model):
-    ""
     record = {
+        "id": str(uuid4()),
         "user_id": user_id,
         "question": question,
         "answer": answer,
