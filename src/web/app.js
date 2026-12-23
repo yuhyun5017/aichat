@@ -225,16 +225,16 @@ function productImage(product) {
   const frame = element("div", undefined, "product-image");
   const category = product.category ?? "";
   const label = category + " " + product.name;
-  const deviceTypes = [
-    [/폴더블|Fold|Duo/i, "foldable"],
-    [/스마트폰|iPhone|Galaxy S\d|Pixel/i, "phone"],
-    [/태블릿|Galaxy Tab|iPad/i, "tablet"],
-    [/노트북|Zenbook|MacBook/i, "laptop"],
-    [/안경|글래스|Ray-Ban/i, "glasses"],
-    [/녹음기|Plaud/i, "recorder"],
-    [/헤드폰|headphone/i, "headphones"],
-  ];
-  frame.dataset.device = deviceTypes.find(([pattern]) => pattern.test(label))?.[1] ?? "generic";
+  const deviceTypes = new Array(
+    new Array(/폴더블|Fold|Duo/i, "foldable"),
+    new Array(/스마트폰|iPhone|Galaxy S\d|Pixel/i, "phone"),
+    new Array(/태블릿|Galaxy Tab|iPad/i, "tablet"),
+    new Array(/노트북|Zenbook|MacBook/i, "laptop"),
+    new Array(/안경|글래스|Ray-Ban/i, "glasses"),
+    new Array(/녹음기|Plaud/i, "recorder"),
+    new Array(/헤드폰|headphone/i, "headphones"),
+  );
+  frame.dataset.device = deviceTypes.find((entry) => entry.at(0).test(label))?.at(1) ?? "generic";
   frame.setAttribute("aria-hidden", "true");
   const fallback = element("span", undefined, "product-symbol");
   fallback.append(element("span", undefined, "device-detail"));
@@ -246,8 +246,4 @@ function productImage(product) {
     image.referrerPolicy = "no-referrer";
     image.addEventListener("error", () => image.remove(), {once: true});
     image.src = product.image_url;
-    frame.append(image);
-  }
-  return frame;
-}
 
