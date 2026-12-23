@@ -3,68 +3,165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f9fc">
-  <title>AI Chat</title>
-  <link rel="stylesheet" href="/assets/style.css">
-  <script src="/assets/app.js" type="module"></script>
+  <meta name="theme-color" content="#f8f7f4">
+  <title>AI MARKET</title>
+  <link rel="stylesheet" href="/assets/style.css?v=compact-support">
+  <script src="/assets/app.js?v=compact-support" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
   <header class="header">
     <div class="nav-shell">
-      <a class="brand" href="/" aria-label="AI Chat 홈"><span class="mark" aria-hidden="true">✦</span> AI Chat</a>
+      <a class="brand" href="/" aria-label="AI MARKET 홈"><span>AI</span> MARKET</a>
       <nav aria-label="주 메뉴">
-        <a href="/ui/chat">AI 채팅</a>
-        <a href="/ui/boards">게시판</a>
-        <a href="/ui/items">상품</a>
+        <a href="/ui/boards">고객지원</a>
+        <button id="ai-search" type="button" class="filter cart-icon" aria-label="AI 도우미 열기" title="AI 도우미" aria-controls="chatbot-panel"><span aria-hidden="true">⌕</span></button>
+        <button id="cart-open" type="button" class="filter cart-icon" aria-label="장바구니" title="장바구니"><span aria-hidden="true">🛍️</span></button>
       </nav>
     </div>
   </header>
   <main id="main" tabindex="-1"></main>
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <button id="account-close" type="button" class="close-detail" aria-label="회원 창 닫기">×</button>
+    <h2 id="account-title"></h2>
+    <form id="account-form">
+      <label for="account-email">이메일</label>
+      <input id="account-email" type="email" autocomplete="email" required>
+      <div id="account-password-fields">
+        <label for="account-password">비밀번호</label>
+        <input id="account-password" type="password" autocomplete="new-password" minlength="8">
+        <label for="account-confirm">비밀번호 확인</label>
+        <input id="account-confirm" type="password" autocomplete="new-password" minlength="8">
+      </div>
+      <p id="account-status" class="status" role="status"></p>
+      <button id="account-submit" type="submit" class="button primary"></button>
+    </form>
+  </dialog>
+  <dialog id="manual-dialog" aria-labelledby="manual-title">
+    <button id="manual-close" class="close-detail" type="button" aria-label="사용설명서 닫기">×</button>
+    <h2 id="manual-title">사용설명서</h2>
+    <p id="manual-content" class="product-description"></p>
+    <p class="muted">제조사 공식 사용설명서 연결은 준비 중입니다.</p>
+  </dialog>
+  <dialog id="cart-dialog" aria-labelledby="cart-title">
+    <h2 id="cart-title">장바구니</h2>
+    <p id="cart-status" role="status"></p>
+    <div id="cart-items"></div>
+    <button id="cart-purchase" type="button" class="button primary" disabled>구매하기</button>
+    <button id="cart-close" type="button" class="button secondary">닫기</button>
+  </dialog>
+  <dialog id="purchase-dialog" aria-labelledby="purchase-title">
+    <button id="purchase-close" type="button" class="close-detail" aria-label="주문 확인 닫기">×</button>
+    <h2 id="purchase-title">주문 확인</h2>
+    <div id="purchase-summary"></div>
+    <p class="status">결제 서비스 연결 준비 중입니다. 결제와 주문 접수는 아직 진행되지 않았습니다.</p>
+    <p id="purchase-status" class="status" role="status"></p>
+    <div class="actions">
+      <button id="purchase-pay" type="button" class="button primary">결제하기</button>
+      <button id="purchase-add" type="button" class="button secondary cart-icon" aria-label="장바구니 추가" title="장바구니 추가"><span aria-hidden="true">🛍️</span></button>
+    </div>
+  </dialog>
+  <dialog id="delivery-dialog" aria-labelledby="delivery-title">
+    <button id="delivery-close" type="button" class="close-detail" aria-label="고객정보 입력창 닫기">×</button>
+    <h2 id="delivery-title">고객정보 및 배송 주소</h2>
+    <form id="delivery-form">
+      <label for="customer-name">받으실 분</label>
+      <input id="customer-name" name="name" autocomplete="shipping name" maxlength="100" required>
+      <label for="customer-phone">연락처</label>
+      <input id="customer-phone" name="phone" type="tel" autocomplete="shipping tel" maxlength="30" required>
+      <label for="delivery-postcode">우편번호</label>
+      <input id="delivery-postcode" name="postcode" autocomplete="shipping postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required>
+      <label for="delivery-address">택배 받으실 주소</label>
+      <input id="delivery-address" name="address" autocomplete="shipping address-line1" maxlength="200" required>
+      <label for="delivery-address-detail">상세 주소</label>
+      <input id="delivery-address-detail" name="address_detail" autocomplete="shipping address-line2" maxlength="200">
+      <label for="delivery-note">배송 요청사항</label>
+      <textarea id="delivery-note" name="note" rows="2" maxlength="300"></textarea>
+      <p class="status">결제 서비스 준비 중입니다. 주문 접수와 결제는 서비스 연결 후 가능합니다.</p>
+      <button type="submit" class="button primary">입력 확인</button>
+      <p id="delivery-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+  <aside id="chatbot" class="chatbot" aria-label="AI MARKET 챗봇">
+    <button id="robot-launcher" class="robot-launcher" type="button" aria-label="로봇 챗봇 열기" aria-expanded="false" aria-controls="chatbot-panel">
+      <span class="robot-antenna" aria-hidden="true"></span>
+      <span class="robot-head" aria-hidden="true">
+        <span class="robot-eye left"></span><span class="robot-eye right"></span>
+        <span class="robot-cheek left"></span><span class="robot-cheek right"></span>
+        <span class="robot-mouth"></span>
+      </span>
+    </button>
+    <div id="chatbot-panel" hidden>
+    <div class="chatbot-heading">
+      <strong>AI MARKET 챗봇</strong>
+      <button id="chatbot-toggle" type="button" aria-label="챗봇 닫기">닫기</button>
+    </div>
+    <div id="chatbot-body">
+      <details class="chatbot-faq" open>
+        <summary>자주 하는 질문</summary>
+        <div class="faq-questions">
+          <button type="button" data-faq="delivery">📦 배송은 얼마나 걸리나요?</button>
+          <button type="button" data-faq="member">🎁 회원 할인은 어떻게 받나요?</button>
+          <button type="button" data-faq="return">↩️ 반품은 어떻게 하나요?</button>
+          <button type="button" data-faq="service">🛠️ AS는 어디서 신청하나요?</button>
+        </div>
+      </details>
+      <div id="chatbot-messages" class="chatbot-messages" role="log" aria-label="챗봇 대화">
+        <p class="message assistant">안녕하세요! 궁금한 내용을 질문해 주세요.</p>
+      </div>
+      <form id="chatbot-form">
+        <label class="sr-only" for="chatbot-question">챗봇 질문</label>
+        <textarea id="chatbot-question" rows="2" maxlength="4000" placeholder="메시지를 입력하세요" required></textarea>
+        <button class="button primary" type="submit">보내기</button>
+        <p id="chatbot-status" class="status" role="status"></p>
+      </form>
+    </div>
+    </div>
+  </aside>
 
   <template id="home">
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-copy">
-          <h1>궁금한 순간,<br><span>AI Chat.</span></h1>
-          <p>질문을 던지고, 아이디어를 정리해 보세요.</p>
-          <a class="button primary" href="/ui/chat">채팅 시작 <span aria-hidden="true">↗</span></a>
+          <h1>일상에 더하는<br>스마트한 선택.</h1>
+          <p>스마트폰부터 AI 안경과 녹음기까지, 가볍게 들고 다니는 AI 전자제품을 살펴보세요.</p>
+          <a class="button primary" href="/ui/items">전체 상품 보기 <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="preview" aria-label="AI 채팅 예시">
-          <div class="preview-header"><span class="mark" aria-hidden="true">✦</span><strong>AI Chat</strong></div>
-          <div class="sample user">새 프로젝트는 어디서부터 시작할까요?</div>
-          <div class="sample assistant"><strong>먼저 목표를 한 문장으로 정리해 보세요.</strong><br>그다음 가장 작은 작업 하나를 골라 시작하면 다음 단계가 더 분명해져요.</div>
-          <div class="preview-input" aria-hidden="true">메시지를 입력하세요 <span>↑</span></div>
-        </div>
+        <figure class="hero-image">
+          <img src="https://images.unsplash.com/photo-1556196148-1fb724238998?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="어두운 책상 위에 놓인 노트북과 무선 헤드폰" referrerpolicy="no-referrer">
+        </figure>
       </div>
     </section>
-    <section class="home-grid" aria-label="기능 바로가기">
-      <article class="tile board-tile">
-        <h2>게시판</h2>
-        <p>글을 작성하고 공유한 내용을 확인하세요.</p>
-        <a href="/ui/boards">게시판 보기 <span aria-hidden="true">→</span></a>
-      </article>
-      <article class="tile item-tile">
-        <h2>상품</h2>
-        <p>상품 정보와 가격을 한곳에서 관리하세요.</p>
-        <a href="/ui/items">상품 보기 <span aria-hidden="true">→</span></a>
-      </article>
+    <section class="collection" aria-labelledby="collection-title">
+      <div class="section-heading">
+        <h2 id="collection-title">지금 만나는 AI 전자제품</h2>
+        <a class="text-link" href="/ui/items">전체 보기 <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div id="home-categories" class="filters" aria-label="상품 카테고리"></div>
+      <p id="home-status" class="status" role="status"></p>
+      <ul id="featured" class="product-grid" aria-label="추천 상품"></ul>
     </section>
   </template>
 
   <template id="chat">
-    <section class="workspace">
+    <section class="workspace chat-workspace">
       <h1>AI 채팅</h1>
+      <p class="muted">궁금한 내용을 질문해 보세요.</p>
       <div class="panel conversation">
         <div id="messages" class="messages" role="log" aria-label="대화">
-          <p id="chat-empty" class="muted">질문을 입력하면 대화가 시작됩니다.</p>
+          <div id="chat-empty" class="chat-welcome">
+            <span class="chat-avatar" aria-hidden="true">AI</span>
+            <h2>무엇을 도와드릴까요?</h2>
+            <p>질문을 보내면 여기에 답변이 표시됩니다.</p>
+          </div>
         </div>
         <form id="chat-form">
           <label for="user-id">사용자 ID</label>
           <input id="user-id" name="user_id" maxlength="128" required autocomplete="off">
           <label for="question">질문</label>
-          <textarea id="question" name="question" rows="3" maxlength="4000" required></textarea>
-          <div class="actions"><button class="button primary" type="submit">보내기</button></div>
+          <textarea id="question" name="question" rows="3" maxlength="4000" placeholder="메시지를 입력하세요" required></textarea>
+          <div class="chat-send"><span class="muted">Ctrl + Enter로 전송</span><button class="button primary" type="submit">보내기 ↑</button></div>
           <p id="chat-status" class="status" role="status"></p>
         </form>
       </div>
@@ -75,14 +172,54 @@
     <section class="workspace">
       <div class="section-heading">
         <h1 id="catalog-title"></h1>
-        <button id="create" class="button primary" type="button"></button>
+        <button id="create" class="button primary" type="button" hidden></button>
       </div>
+      <section id="support-services" hidden>
+        <div id="support-products" class="support-products" role="group" aria-label="상품별 지원"></div>
+        <p id="support-products-status" class="status" role="status"></p>
+        <div class="panel detail">
+          <h2>회원 로그인</h2>
+          <p id="member-benefit">회원 혜택 적용 기준을 확인하고 있습니다.</p>
+          <form id="support-login">
+            <label for="support-email">이메일 또는 전화번호</label>
+            <input id="support-email" type="text" autocomplete="username" placeholder="이메일 또는 +821012345678" required>
+            <label for="support-password">비밀번호</label>
+            <input id="support-password" type="password" autocomplete="current-password" required>
+            <div class="actions">
+              <button class="button primary" type="submit">로그인</button>
+              <button id="support-logout" class="button secondary" type="button" hidden>로그아웃</button>
+            </div>
+          </form>
+          <div class="actions">
+            <button id="forgot-password" type="button" class="button secondary">비밀번호를 잊으셨습니까?</button>
+            <button id="signup-open" type="button" class="button secondary">회원가입</button>
+          </div>
+          <p id="support-login-status" class="status" role="status"></p>
+        </div>
+        <div class="support-grid">
+          <article class="panel detail"><h2>📦 주문상태</h2><p>주문·결제 서비스가 연결되면 주문 내역과 배송 상태를 확인할 수 있습니다.</p></article>
+          <article class="panel detail"><h2>↩️ 반품</h2><p>주문 내역에서 상품을 선택해 반품하는 기능을 준비 중입니다.</p></article>
+          <article class="panel detail"><h2>🛠️ AS 접수</h2><p>구매 상품의 수리·AS 접수 기능을 준비 중입니다.</p></article>
+        </div>
+        <h2>요청사항</h2>
+      </section>
+      <div id="category-filters" class="filters" role="group" aria-label="상품 카테고리" hidden></div>
       <p id="catalog-status" class="status" role="status"></p>
       <button id="reload" class="button secondary" type="button" hidden>목록 다시 불러오기</button>
       <div class="catalog-grid">
         <ul id="records" class="panel records" aria-label="목록"></ul>
         <section id="detail" class="panel detail" aria-label="상세" aria-live="polite" hidden></section>
       </div>
+      <footer id="customer-center" class="panel detail customer-center" hidden>
+        <h2>고객센터</h2>
+        <p><a href="tel:15888282">1588-8282</a></p>
+        <p>평일 09:00~18:00</p>
+        <p class="muted">점심시간 12:00~13:00<br>주말·공휴일 휴무</p>
+      </footer>
+      <dialog id="product-detail" aria-labelledby="product-title">
+        <button class="close-detail" type="button" aria-label="상품 상세 닫기">×</button>
+        <div id="product-content" aria-live="polite"></div>
+      </dialog>
       <dialog id="editor" aria-labelledby="editor-title">
         <form id="edit-form">
           <h2 id="editor-title"></h2>
