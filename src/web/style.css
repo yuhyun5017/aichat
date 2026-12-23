@@ -271,3 +271,45 @@ dialog::backdrop { background: #14204880; }
   .brand { font-size: 1.35rem; }
   .product-copy h3 { font-size: .94rem; }
 }
+.site-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 24px 32px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.site-footer .footer-copy {
+  margin: 0;
+  white-space: nowrap;
+}
+.site-footer .footer-links {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.site-footer .footer-links a {
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-footer .footer-links a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site-footer .footer-links span {
+  color: var(--line);
+}
+.site-footer .footer-region {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink);
+}
