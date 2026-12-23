@@ -169,3 +169,57 @@ h1 { letter-spacing: -.065em; line-height: 1.12; }
 }
 .product-image[data-device=tablet], .product-image[data-device=laptop] { background: #e9e7e0; --shape: #57544b; }
 .product-image[data-device=glasses] { background: #e6e9eb; --shape: #47555d; }
+.site-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 24px 32px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.footer-copy {
+  margin: 0;
+  white-space: nowrap;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.footer-links a {
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.footer-links a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-links span {
+  color: var(--line);
+}
+.footer-region {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink);
+}
+@media (max-width: 820px) {
+  .site-footer {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .footer-links {
+    flex-wrap: wrap;
+  }
+  .footer-region {
+    margin-left: 0;
+  }
+}
