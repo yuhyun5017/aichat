@@ -10,6 +10,7 @@ const find = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const priceFormat = new Intl.NumberFormat("ko-KR", {style: "currency", currency: "KRW"});
 find("manual-close").addEventListener("click", () => find("manual-dialog").close());
+
 let cart = {};
 let purchaseItems = {};
 try {
@@ -250,5 +251,3 @@ function productImage(product) {
   return frame;
 }
 
-function productCard(product) {
-}
